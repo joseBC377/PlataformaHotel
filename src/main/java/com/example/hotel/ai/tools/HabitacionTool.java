@@ -78,6 +78,13 @@ public class HabitacionTool {
 
         for (Habitacion habitacion : habitaciones) {
 
+            if (habitacion.getEstado() != com.example.hotel.util.RolHabitacion.DISPONIBLE
+                    || habitacion.getTipo() == com.example.hotel.util.RolTipo.MANTENIMIENTO
+                    || habitacion.getTipo() == com.example.hotel.util.RolTipo.EN_LIMPIEZA
+                    || habitacion.getTipo() == com.example.hotel.util.RolTipo.SUCIO) {
+                continue;
+            }
+
             Integer idHabitacion =
                     habitacion.getId_habitacion();
 

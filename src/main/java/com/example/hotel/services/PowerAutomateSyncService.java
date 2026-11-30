@@ -1,6 +1,6 @@
 package com.example.hotel.services;
 
-import org.springframework.beans.factory.annotation.Autowired;
+//import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Async;
@@ -9,8 +9,11 @@ import org.springframework.stereotype.Service;
 @Service 
 public class PowerAutomateSyncService {
 
-    @Autowired 
+    //@Autowired 
     private JavaMailSender mailSender;
+    public PowerAutomateSyncService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
 
     @Async 
     public void sincronizarReserva(

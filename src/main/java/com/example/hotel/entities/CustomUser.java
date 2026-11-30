@@ -16,7 +16,11 @@ public class CustomUser implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(usuario.getRol().name()));
+        if (usuario == null || usuario.getRol() == null) {
+            return List.of();
+        }
+        String rol = usuario.getRol().name().trim().toUpperCase();
+        return List.of(new SimpleGrantedAuthority(rol));
     }
 
     @Override
