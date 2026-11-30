@@ -78,12 +78,28 @@ public class ReservaService {
         return guardada;
     }
 
+    // @Transactional
+    // public boolean delete(Integer id) {
+    //     if (repository.existsById(id)) {
+    //         repository.deleteById(id);
+    //         return true;
+    //     }
+    //     return false;
+    // } 
+
     @Transactional
     public boolean delete(Integer id) {
-        if (repository.existsById(id)) {
-            repository.deleteById(id);
-            return true;
+        if (!repository.existsById(id)) {
+            return false;
         }
-        return false;
-    } 
+
+        var habitacionesAsociadas = reservaHabitacionRepository.buscarPorReserva(id);
+        if (habitacionesAsociadas != null && !habitacionesAsociadas.isEmpty()) {
+            reservaHabitacionRepository.deleteAll(habitacionesAsociadas);
+            reservaHabitacionRepository.flush();
+        }
+
+        repository.deleteById(id);
+        return true;
+    }
 }

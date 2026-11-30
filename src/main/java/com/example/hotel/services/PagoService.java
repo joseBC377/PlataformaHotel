@@ -1,10 +1,12 @@
 package com.example.hotel.services;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.example.hotel.DTOS.PagoReservaExistenteRequest;
 import com.example.hotel.entities.MetodoPago;
 import com.example.hotel.entities.Pago;
 import com.example.hotel.entities.Reserva;
@@ -65,7 +67,6 @@ public class PagoService {
         repository.deleteById(idPago);
     }
 
-
     @Transactional
     public void crearReservaPago(Pago_ReservaInfo info) {
 
@@ -105,12 +106,64 @@ public class PagoService {
         // 6. Crear pago
         Pago pago = new Pago();
         pago.setTotal(info.total());
-        pago.setIgv(info.total().multiply(new java.math.BigDecimal("0.18")));
+        pago.setIgv(info.total().multiply(new BigDecimal("0.18")));
         pago.setEstado_pago(estado);
         pago.setFecha_pago(LocalDate.now());
         pago.setReserva(reservaGuardada);
         pago.setMetodoPago(metodoPago);
 
         repository.save(pago);
+    }
+
+    // ==========================================================
+    // PAGAR UNA RESERVA EXISTENTE (PENDIENTE -> CONFIRMADO)
+    // ==========================================================
+    @Transactional
+    public Pago pagarReservaExistente(PagoReservaExistenteRequest req) {
+        if (req == null || req.getIdReserva() == null) {
+            throw new RuntimeException("El ID de la reserva es obligatorio.");
+        }
+        if (req.getTotal() == null || req.getTotal().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("El monto a pagar debe ser mayor a cero.");
+        }
+        if (req.getMetodoPago() == null) {
+            throw new RuntimeException("El método de pago es obligatorio.");
+        }
+
+        Reserva reserva = reservaRepository.findById(req.getIdReserva())
+                .orElseThrow(() -> new RuntimeException("Reserva no encontrada con ID: " + req.getIdReserva()));
+
+        if (reserva.getEstado() == RolReserva.CANCELADO) {
+            throw new RuntimeException("No se puede pagar una reserva cancelada.");
+        }
+
+        if (repository.buscarPorReserva(reserva.getId_reserva()).isPresent()) {
+            throw new RuntimeException("Esta reserva ya cuenta con un pago registrado.");
+        }
+
+        MetodoPago metodoPago = MetodoPago.builder()
+                .tipo(req.getMetodoPago())
+                .ultimoscuatrodigitos(req.getUltimoscuatrodigitos())
+                .fechaVencimiento(req.getFechaVencimiento())
+                .activo(true)
+                .usuario(reserva.getUsuario())
+                .build();
+
+        MetodoPago metodoGuardado = metodoPagoRepository.save(metodoPago);
+
+        Pago pago = new Pago();
+        pago.setTotal(req.getTotal());
+        pago.setIgv(req.getTotal().multiply(new BigDecimal("0.18")));
+        pago.setEstado_pago(RolEstadoPago.APROBADO);
+        pago.setFecha_pago(LocalDate.now());
+        pago.setReserva(reserva);
+        pago.setMetodoPago(metodoGuardado);
+
+        Pago pagoGuardado = repository.save(pago);
+
+        reserva.setEstado(RolReserva.CONFIRMADO);
+        reservaRepository.save(reserva);
+
+        return pagoGuardado;
     }
 }

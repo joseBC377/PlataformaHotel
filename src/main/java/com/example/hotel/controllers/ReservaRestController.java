@@ -4,6 +4,8 @@ import java.util.List;
 
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -85,11 +87,18 @@ public class ReservaRestController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteReserva(@PathVariable Integer id) {
-        boolean deleted = service.delete(id);
-        if (deleted) {
-            return ResponseEntity.ok("Reserva eliminada correctamente.");
-        } else {
-            return ResponseEntity.status(404).body("Reserva no encontrada.");
+        try {
+            boolean deleted = service.delete(id);
+            if (deleted) {
+                return ResponseEntity.ok("Reserva eliminada correctamente.");
+            }
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Reserva no encontrada.");
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("No se pudo eliminar la reserva porque tiene registros asociados.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("No se pudo eliminar la reserva: " + e.getMessage());
         }
     }
 }

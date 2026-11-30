@@ -34,7 +34,7 @@ public class ChatAIService {
     private static final String MODEL =
             "openai/gpt-oss-120b";
 
-    private static final int MAX_HISTORIAL = 12;
+    private static final int MAX_HISTORIAL = 6;
 
     // ==========================================================
     // DEPENDENCIAS
@@ -148,8 +148,10 @@ public class ChatAIService {
                     fechaInicio y fechaFin. Solo las habitaciones retornadas pueden informarse como
                     disponibles.
                 12. Para consultar los servicios del hotel usa consultar_servicios_hotel.
-                13. Para reservar necesitas idHabitacion, fechaInicio y fechaFin; si falta algún dato,
-                    pídelo uno por uno. Con los tres datos, invoca solicitar_reserva_habitacion.
+                13. Para reservar necesitas idHabitacion, fechaInicio y fechaFin (YYYY-MM-DD); si
+                    falta algún dato, pídelo uno por uno. Si ya cotizaste habitación y fechas y el
+                    usuario confirma ("si", "sí procedo", "confirmo"), llama directamente a
+                    solicitar_reserva_habitacion y no a consultar_habitaciones.
                 14. Nunca confirmes una reserva antes de que solicitar_reserva_habitacion devuelva
                     RESERVA_CREADA. Las reservas nuevas quedan en estado PENDIENTE.
                 15. Si la función devuelve RESERVA_NO_CREADA, informa claramente que no se creó la
@@ -530,9 +532,9 @@ public class ChatAIService {
                     );
                 }
 
-                // ==============================================
-                // CONSULTA REAL DE DISPONIBILIDAD
-                // ==============================================
+        //         // ==============================================
+        //         // CONSULTA REAL DE DISPONIBILIDAD
+        //         // ==============================================
 
                 if (tieneFechaInicio
                         && tieneFechaFin) {
@@ -564,9 +566,9 @@ public class ChatAIService {
                             );
                 }
 
-                // ==============================================
-                // CATÁLOGO GENERAL
-                // ==============================================
+        //         // ==============================================
+        //         // CATÁLOGO GENERAL
+        //         // ==============================================
 
                 List<Map<String, Object>> habitaciones =
                         habitacionTool
@@ -576,8 +578,7 @@ public class ChatAIService {
                         .writeValueAsString(
                                 habitaciones
                         );
-            }
-
+            }  
             // ==================================================
             // SERVICIOS
             // ==================================================
@@ -809,35 +810,51 @@ public class ChatAIService {
         Map<String, Object> propiedadesHabitacion =
                 new LinkedHashMap<>();
 
+        // propiedadesHabitacion.put(
+        //         "fechaInicio",
+
+        //         Map.of(
+        //                 "type",
+        //                 "string",
+
+        //                 "description",
+        //                 """
+        //                 Fecha de ingreso en formato YYYY-MM-DD.
+        //                 Utilizar cuando el usuario quiera consultar
+        //                 disponibilidad para fechas específicas.
+        //                 """
+        //         )
+        // );
+
+        // propiedadesHabitacion.put(
+        //         "fechaFin",
+
+        //         Map.of(
+        //                 "type",
+        //                 "string",
+
+        //                 "description",
+        //                 """
+        //                 Fecha de salida en formato YYYY-MM-DD.
+        //                 Utilizar cuando el usuario quiera consultar
+        //                 disponibilidad para fechas específicas.
+        //                 """
+        //         )
+        // );
+
         propiedadesHabitacion.put(
                 "fechaInicio",
-
                 Map.of(
-                        "type",
-                        "string",
-
-                        "description",
-                        """
-                        Fecha de ingreso en formato YYYY-MM-DD.
-                        Utilizar cuando el usuario quiera consultar
-                        disponibilidad para fechas específicas.
-                        """
+                        "type", List.of("string", "null"),
+                        "description", "Fecha de ingreso YYYY-MM-DD (omitir para catálogo general)."
                 )
         );
 
         propiedadesHabitacion.put(
                 "fechaFin",
-
                 Map.of(
-                        "type",
-                        "string",
-
-                        "description",
-                        """
-                        Fecha de salida en formato YYYY-MM-DD.
-                        Utilizar cuando el usuario quiera consultar
-                        disponibilidad para fechas específicas.
-                        """
+                        "type", List.of("string", "null"),
+                        "description", "Fecha de salida YYYY-MM-DD (omitir para catálogo general)."
                 )
         );
 
