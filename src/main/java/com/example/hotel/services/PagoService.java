@@ -22,23 +22,54 @@ import com.example.hotel.util.RolReserva;
 
 import jakarta.transaction.Transactional;
 
+
+import com.example.hotel.entities.Habitacion;
+import com.example.hotel.entities.ReservaHabitacion;
+import com.example.hotel.repositories.HabitacionRepository;
+import com.example.hotel.repositories.ReservaHabitacionRepository;
+import com.example.hotel.util.RolHabitacion;
+
+
+
+
 @Service
 public class PagoService {
+
+    // private final PagoRepository repository;
+    // private final ReservaRepository reservaRepository;
+    // private final UsuarioRepository usuarioRepository;
+    // private final MetodoPagoRepository metodoPagoRepository;
+
+    // public PagoService(PagoRepository repository,
+    //                    ReservaRepository reservaRepository,
+    //                    UsuarioRepository usuarioRepository,
+    //                    MetodoPagoRepository metodoPagoRepository) {
+    //     this.repository = repository;
+    //     this.reservaRepository = reservaRepository;
+    //     this.usuarioRepository = usuarioRepository;
+    //     this.metodoPagoRepository = metodoPagoRepository;
+    // }
+
 
     private final PagoRepository repository;
     private final ReservaRepository reservaRepository;
     private final UsuarioRepository usuarioRepository;
     private final MetodoPagoRepository metodoPagoRepository;
+    private final HabitacionRepository habitacionRepository;
 
     public PagoService(PagoRepository repository,
                        ReservaRepository reservaRepository,
                        UsuarioRepository usuarioRepository,
-                       MetodoPagoRepository metodoPagoRepository) {
+                       MetodoPagoRepository metodoPagoRepository,
+                       HabitacionRepository habitacionRepository) {
         this.repository = repository;
         this.reservaRepository = reservaRepository;
         this.usuarioRepository = usuarioRepository;
         this.metodoPagoRepository = metodoPagoRepository;
+        this.habitacionRepository = habitacionRepository;
     }
+
+
 
     public List<Pago> listarTodas() {
         return repository.findAll();
@@ -159,10 +190,35 @@ public class PagoService {
         pago.setReserva(reserva);
         pago.setMetodoPago(metodoGuardado);
 
-        Pago pagoGuardado = repository.save(pago);
+//         Pago pagoGuardado = repository.save(pago);
+
+//         reserva.setEstado(RolReserva.CONFIRMADO);
+//         reservaRepository.save(reserva);
+
+//         return pagoGuardado;
+//     }
+// }
+
+Pago pagoGuardado = repository.save(pago);
 
         reserva.setEstado(RolReserva.CONFIRMADO);
         reservaRepository.save(reserva);
+
+        LocalDate hoy = LocalDate.now();
+        List<ReservaHabitacion> detalles = reserva.getReservaHabitacion();
+        if (detalles != null) {
+            for (ReservaHabitacion detalle : detalles) {
+                Habitacion habitacion = detalle.getHabitacion();
+                if (habitacion != null
+                        && detalle.getFechaInicio() != null
+                        && detalle.getFechaFin() != null
+                        && !hoy.isBefore(detalle.getFechaInicio())
+                        && hoy.isBefore(detalle.getFechaFin())) {
+                    habitacion.setEstado(RolHabitacion.OCUPADA);
+                    habitacionRepository.save(habitacion);
+                }
+            }
+        }
 
         return pagoGuardado;
     }
